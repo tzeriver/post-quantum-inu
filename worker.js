@@ -15,6 +15,16 @@ const MAX_BET = 1000;
 const MIN_BETS_TO_QUALIFY = 20;
 const PQI_ASSET_ID = 3814127217;
 const MIN_HOLDING_PQI = 10000; // real $PQI a wallet must hold to qualify for prizes
+const REFILL_AMOUNT = 10000;
+// Holding tiers -> weekly refills of REFILL_AMOUNT credit each.
+const REFILL_TIERS = [
+  { minHolding: 10000000, refills: 5 },
+  { minHolding: 1000000, refills: 3 },
+  { minHolding: 100000, refills: 2 },
+  { minHolding: 10000, refills: 1 },
+];
+const refillAllowance = (holding) =>
+  (REFILL_TIERS.find(t => holding >= t.minHolding) || { refills: 0 }).refills;
 const ALLOWED_ORIGINS = new Set([
   "https://postquantuminu.com",
   "https://www.postquantuminu.com",
@@ -162,7 +172,7 @@ async function ensureEntry(env, week, address) {
   await env.DB.prepare(
     "INSERT OR IGNORE INTO entries (week, address, balance, bets, nonce) VALUES (?,?,?,?,0)"
   ).bind(week, address, START_BALANCE, 0).run();
-  return env.DB.prepare("SELECT balance, bets, nonce, holding FROM entries WHERE week=? AND address=?")
+  return env.DB.prepare("SELECT balance, bets, nonce, holding, credited, refills_used FROM entries WHERE week=? AND address=?")
     .bind(week, address).first();
 }
 
@@ -178,23 +188,23 @@ export default {
     if (url.pathname === "/api/cup/state" && req.method === "GET") {
       const seed = await ensureSeed(env, week);
       const board = await env.DB.prepare(
-        `SELECT address, balance, bets, holding FROM entries WHERE week=?
-         ORDER BY (balance - ${START_BALANCE}) DESC LIMIT 50`
+        `SELECT address, balance, bets, holding, credited, refills_used FROM entries WHERE week=?
+         ORDER BY (balance - credited) DESC LIMIT 50`
       ).bind(week).all();
       let entry = null;
       const address = url.searchParams.get("address");
       if (address && addressToPubkey(address)) {
-        const e = await env.DB.prepare("SELECT balance, bets, holding FROM entries WHERE week=? AND address=?")
+        const e = await env.DB.prepare("SELECT balance, bets, holding, credited, refills_used FROM entries WHERE week=? AND address=?")
           .bind(week, address).first();
-        if (e) entry = { balance: e.balance, bets: e.bets, profit: e.balance - START_BALANCE, holding: e.holding, qualified: e.bets >= MIN_BETS_TO_QUALIFY && e.holding >= MIN_HOLDING_PQI };
+        if (e) entry = { balance: e.balance, bets: e.bets, profit: e.balance - e.credited, holding: e.holding, credited: e.credited, refillsUsed: e.refills_used, refillsAllowed: refillAllowance(e.holding), refillsLeft: Math.max(0, refillAllowance(e.holding) - e.refills_used), qualified: e.bets >= MIN_BETS_TO_QUALIFY && e.holding >= MIN_HOLDING_PQI };
       }
       return json(req, {
         week, endsAt, seedHash: seed.hash,
-        startBalance: START_BALANCE, maxBet: MAX_BET, minBets: MIN_BETS_TO_QUALIFY, minHolding: MIN_HOLDING_PQI,
+        startBalance: START_BALANCE, maxBet: MAX_BET, minBets: MIN_BETS_TO_QUALIFY, minHolding: MIN_HOLDING_PQI, refillAmount: REFILL_AMOUNT, refillTiers: REFILL_TIERS,
         entry,
         leaderboard: board.results.map(r => ({
           address: r.address, balance: r.balance, bets: r.bets,
-          profit: r.balance - START_BALANCE, holding: r.holding, qualified: r.bets >= MIN_BETS_TO_QUALIFY && r.holding >= MIN_HOLDING_PQI,
+          profit: r.balance - r.credited, holding: r.holding, refillsUsed: r.refills_used, qualified: r.bets >= MIN_BETS_TO_QUALIFY && r.holding >= MIN_HOLDING_PQI,
         })),
       });
     }
@@ -264,12 +274,40 @@ export default {
         "INSERT INTO bets (week, address, nonce, bet, target, result, win, payout, ts) VALUES (?,?,?,?,?,?,?,?,?)"
       ).bind(week, address, entry.nonce, betAmt, targetMult, result, win ? 1 : 0, payout, Date.now()).run();
 
-      const after = await env.DB.prepare("SELECT balance, bets FROM entries WHERE week=? AND address=?")
+      const after = await env.DB.prepare("SELECT balance, bets, credited, refills_used FROM entries WHERE week=? AND address=?")
         .bind(week, address).first();
       return json(req, {
         result, win, payout, bet: betAmt, target: targetMult,
         balance: after.balance, bets: after.bets,
-        profit: after.balance - START_BALANCE, holding: entry.holding, qualified: after.bets >= MIN_BETS_TO_QUALIFY && entry.holding >= MIN_HOLDING_PQI, week,
+        profit: after.balance - after.credited, holding: entry.holding, refillsLeft: Math.max(0, refillAllowance(entry.holding) - after.refills_used), qualified: after.bets >= MIN_BETS_TO_QUALIFY && entry.holding >= MIN_HOLDING_PQI, week,
+      });
+    }
+
+    if (url.pathname === "/api/cup/refill" && req.method === "POST") {
+      const address = await readToken(env, req);
+      if (!address) return json(req, { error: "login required" }, 401);
+      const entry = await ensureEntry(env, week, address);
+      const holding = await pqiHolding(address);
+      if (holding !== null && holding !== entry.holding) {
+        await env.DB.prepare("UPDATE entries SET holding=? WHERE week=? AND address=?")
+          .bind(holding, week, address).run();
+        entry.holding = holding;
+      }
+      const allowed = refillAllowance(entry.holding);
+      if (entry.refills_used >= allowed)
+        return json(req, { error: "no refills left at your holding tier", holding: entry.holding, refillsAllowed: allowed, refillsUsed: entry.refills_used }, 400);
+      const upd = await env.DB.prepare(
+        `UPDATE entries SET balance = balance + ?, credited = credited + ?, refills_used = refills_used + 1
+         WHERE week=? AND address=? AND refills_used=?`
+      ).bind(REFILL_AMOUNT, REFILL_AMOUNT, week, address, entry.refills_used).run();
+      if (!upd.meta || upd.meta.changes !== 1)
+        return json(req, { error: "concurrent refill, retry" }, 409);
+      const after = await env.DB.prepare("SELECT balance, bets, credited, refills_used FROM entries WHERE week=? AND address=?")
+        .bind(week, address).first();
+      return json(req, {
+        balance: after.balance, bets: after.bets, profit: after.balance - after.credited,
+        holding: entry.holding, refillsUsed: after.refills_used,
+        refillsAllowed: allowed, refillsLeft: allowed - after.refills_used, week,
       });
     }
 
