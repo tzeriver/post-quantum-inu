@@ -282,11 +282,18 @@
   .game-shell{
     display:grid;grid-template-columns:minmax(0,1fr);gap:0;background:var(--panel);border:1px solid var(--line2);
     border-radius:22px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.45);
+    /* phone: result display first, bet controls right below it, stats last */
+    grid-template-areas:"stage" "controls" "meta";
   }
-  .game-controls,.game-stage{min-width:0}
-  @media (min-width:880px){ .game-shell{grid-template-columns:340px minmax(0,1fr)} }
-  .game-controls{padding:1.3rem 1.3rem 1.4rem;background:rgba(13,19,40,.65);border-bottom:1px solid var(--line)}
-  @media (min-width:880px){ .game-controls{border-bottom:0;border-right:1px solid var(--line)} }
+  .game-controls,.game-stage,.game-meta{min-width:0}
+  @media (min-width:880px){
+    .game-shell{
+      grid-template-columns:340px minmax(0,1fr);grid-template-rows:1fr auto;
+      grid-template-areas:"controls stage" "controls meta";
+    }
+  }
+  .game-controls{grid-area:controls;padding:1.3rem 1.3rem 1.4rem;background:rgba(13,19,40,.65);border-block:1px solid var(--line)}
+  @media (min-width:880px){ .game-controls{border-block:0;border-right:1px solid var(--line)} }
   .balance-row{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-bottom:1.1rem}
   .balance-row .b-label{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-weight:700}
   .balance-row .b-value{font-family:"IBM Plex Mono",monospace;font-size:1.35rem;font-weight:600;color:var(--cyan-bright)}
@@ -320,12 +327,30 @@
   .refill-row{text-align:center;margin-top:.4rem}
   .link-btn{background:none;border:0;color:var(--cyan-bright);font:inherit;font-size:.92rem;font-weight:700;cursor:pointer;text-decoration:underline;padding:.5rem}
   .game-stage{
-    position:relative;padding:1.6rem 1.3rem 1.3rem;display:flex;flex-direction:column;
+    grid-area:stage;
+    position:relative;padding:1.6rem 1.3rem .4rem;display:flex;flex-direction:column;
     background:
       radial-gradient(420px 260px at 50% 0%,rgba(168,85,247,.20),transparent 65%),
-      radial-gradient(520px 320px at 50% 110%,rgba(34,211,238,.14),transparent 60%),
       #060a19;
     overflow:hidden;
+  }
+  .game-meta{
+    grid-area:meta;display:flex;flex-direction:column;justify-content:flex-end;
+    padding:.6rem 1.3rem 1.3rem;
+    background:
+      radial-gradient(520px 320px at 50% 110%,rgba(34,211,238,.14),transparent 60%),
+      #060a19;
+  }
+  /* phone: keep the result display compact so the bet controls sit close below it */
+  @media (max-width:879px){
+    .game-stage{padding:1.1rem 1.1rem .2rem}
+    .game-controls{padding:1.1rem 1.1rem 1.2rem}
+    .game-meta{padding:1rem 1.1rem 1.2rem}
+    .limbo-display{padding:1.1rem 0 .7rem}
+    .limbo-dog{width:68px;height:68px;margin-bottom:.7rem}
+    .limbo-mult{font-size:clamp(2.9rem,13vw,4rem)}
+    .field{margin-bottom:.85rem}
+    .game-math{margin:.9rem 0}
   }
   .history-chips{display:flex;flex-wrap:wrap;gap:.45rem;min-height:2rem;align-content:flex-start}
   .chip{
@@ -781,6 +806,9 @@
             <div class="limbo-target-line">Target <strong id="g-target-echo">2.00×</strong> or higher wins</div>
             <div class="limbo-result" id="g-result" aria-live="polite"></div>
           </div>
+        </div>
+
+        <div class="game-meta">
           <div class="session-stats">
             <div class="m"><div class="ml">Bets</div><div class="mv" id="g-stat-bets">0</div></div>
             <div class="m"><div class="ml">Wagered</div><div class="mv" id="g-stat-wagered">0</div></div>
