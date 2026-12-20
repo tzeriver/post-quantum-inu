@@ -13,6 +13,8 @@
 const START_BALANCE = 10000;
 const MAX_BET = 1000;
 const MIN_BETS_TO_QUALIFY = 20;
+const PQI_ASSET_ID = 3814127217;
+const MIN_HOLDING_PQI = 10000; // real $PQI a wallet must hold to qualify for prizes
 const ALLOWED_ORIGINS = new Set([
   "https://postquantuminu.com",
   "https://www.postquantuminu.com",
@@ -120,6 +122,30 @@ async function readToken(env, req) {
   } catch { return null; }
 }
 
+// ---- on-chain $PQI holding (read-only, AlgoNode public API) ----
+let cachedDecimals = null;
+async function pqiDecimals() {
+  if (cachedDecimals !== null) return cachedDecimals;
+  try {
+    const r = await fetch(`https://mainnet-api.algonode.cloud/v2/assets/${PQI_ASSET_ID}`);
+    if (!r.ok) return null;
+    const j = await r.json();
+    cachedDecimals = j.params.decimals;
+    return cachedDecimals;
+  } catch { return null; }
+}
+async function pqiHolding(address) {
+  const decimals = await pqiDecimals();
+  if (decimals === null) return null;
+  try {
+    const r = await fetch(`https://mainnet-api.algonode.cloud/v2/accounts/${address}/assets/${PQI_ASSET_ID}`);
+    if (r.status === 404) return 0;
+    if (!r.ok) return null;
+    const j = await r.json();
+    return Math.floor(j["asset-holding"].amount / 10 ** decimals);
+  } catch { return null; }
+}
+
 // ---- D1 helpers ----
 async function ensureSeed(env, week) {
   let row = await env.DB.prepare("SELECT seed, hash FROM seeds WHERE week=?").bind(week).first();
@@ -136,7 +162,7 @@ async function ensureEntry(env, week, address) {
   await env.DB.prepare(
     "INSERT OR IGNORE INTO entries (week, address, balance, bets, nonce) VALUES (?,?,?,?,0)"
   ).bind(week, address, START_BALANCE, 0).run();
-  return env.DB.prepare("SELECT balance, bets, nonce FROM entries WHERE week=? AND address=?")
+  return env.DB.prepare("SELECT balance, bets, nonce, holding FROM entries WHERE week=? AND address=?")
     .bind(week, address).first();
 }
 
@@ -152,23 +178,23 @@ export default {
     if (url.pathname === "/api/cup/state" && req.method === "GET") {
       const seed = await ensureSeed(env, week);
       const board = await env.DB.prepare(
-        `SELECT address, balance, bets FROM entries WHERE week=?
+        `SELECT address, balance, bets, holding FROM entries WHERE week=?
          ORDER BY (balance - ${START_BALANCE}) DESC LIMIT 50`
       ).bind(week).all();
       let entry = null;
       const address = url.searchParams.get("address");
       if (address && addressToPubkey(address)) {
-        const e = await env.DB.prepare("SELECT balance, bets FROM entries WHERE week=? AND address=?")
+        const e = await env.DB.prepare("SELECT balance, bets, holding FROM entries WHERE week=? AND address=?")
           .bind(week, address).first();
-        if (e) entry = { balance: e.balance, bets: e.bets, profit: e.balance - START_BALANCE };
+        if (e) entry = { balance: e.balance, bets: e.bets, profit: e.balance - START_BALANCE, holding: e.holding, qualified: e.bets >= MIN_BETS_TO_QUALIFY && e.holding >= MIN_HOLDING_PQI };
       }
       return json(req, {
         week, endsAt, seedHash: seed.hash,
-        startBalance: START_BALANCE, maxBet: MAX_BET, minBets: MIN_BETS_TO_QUALIFY,
+        startBalance: START_BALANCE, maxBet: MAX_BET, minBets: MIN_BETS_TO_QUALIFY, minHolding: MIN_HOLDING_PQI,
         entry,
         leaderboard: board.results.map(r => ({
           address: r.address, balance: r.balance, bets: r.bets,
-          profit: r.balance - START_BALANCE, qualified: r.bets >= MIN_BETS_TO_QUALIFY,
+          profit: r.balance - START_BALANCE, holding: r.holding, qualified: r.bets >= MIN_BETS_TO_QUALIFY && r.holding >= MIN_HOLDING_PQI,
         })),
       });
     }
@@ -208,6 +234,12 @@ export default {
 
       const seed = await ensureSeed(env, week);
       const entry = await ensureEntry(env, week, address);
+      const holding = await pqiHolding(address);
+      if (holding !== null && holding !== entry.holding) {
+        await env.DB.prepare("UPDATE entries SET holding=? WHERE week=? AND address=?")
+          .bind(holding, week, address).run();
+        entry.holding = holding;
+      }
       if (entry.balance < betAmt) return json(req, { error: "insufficient balance" }, 400);
 
       // Provably fair: result from HMAC(serverSeed, address:nonce).
@@ -237,7 +269,7 @@ export default {
       return json(req, {
         result, win, payout, bet: betAmt, target: targetMult,
         balance: after.balance, bets: after.bets,
-        profit: after.balance - START_BALANCE, week,
+        profit: after.balance - START_BALANCE, holding: entry.holding, qualified: after.bets >= MIN_BETS_TO_QUALIFY && entry.holding >= MIN_HOLDING_PQI, week,
       });
     }
 
