@@ -511,6 +511,9 @@
 
   /* ---------- standalone game pages (hash-routed views) ---------- */
   [hidden]{display:none !important}
+  /* arcade soft-launch concealment: hidden until unlocked via the secret hash */
+  html:not(.arcade-unlocked) .arcade-only{display:none !important}
+  html.arcade-unlocked .arcade-locked-only{display:none !important}
   body.game-mode,body.lobby-mode{padding-bottom:0}
   body.game-mode .topstrip,body.game-mode main,body.game-mode footer,body.game-mode .sticky-bar,
   body.lobby-mode .topstrip,body.lobby-mode main,body.lobby-mode footer,body.lobby-mode .sticky-bar{display:none}
@@ -732,6 +735,18 @@
     .limbo-mult{font-size:2.35rem}
   }
 </style>
+<script>
+(function(){
+  try {
+    var h = window.location.hash || '';
+    if (h === '#/dog') localStorage.setItem('pqi_arcade', '1');
+    else if (h === '#/dog-off') localStorage.removeItem('pqi_arcade');
+    if (localStorage.getItem('pqi_arcade') === '1') {
+      document.documentElement.classList.add('arcade-unlocked');
+    }
+  } catch (e) {}
+})();
+</script>
 </head>
 <body>
 
@@ -742,7 +757,7 @@
       <span>Post Quantum Inu <span class="ticker">$PQI</span></span>
     </div>
     <nav aria-label="Page">
-      <a href="#/games">Games</a>
+      <a class="arcade-only" href="#/games">Games</a>
       <a href="#algorand">Meet Algorand</a>
       <a href="#why">Why post-quantum</a>
       <a href="#roadmap">Dog's thesis</a>
@@ -769,7 +784,8 @@
           </p>
           <div class="cta-row">
             <a class="btn btn-primary" href="https://hay.app/asset/3814127217" target="_blank" rel="noopener">Buy $PQI on Haystack →</a>
-            <a class="btn btn-ghost" href="#/games">Enter the arcade — free demo</a>
+            <a class="btn btn-ghost arcade-only" href="#/games">Enter the arcade — free demo</a>
+            <a class="btn btn-ghost arcade-locked-only" href="#how">How to buy ↓</a>
             <a class="btn btn-ghost" href="#roadmap">The dog's thesis ↓</a>
           </div>
           <p class="creator-line">Created by albino.algo · <a href="https://x.com/albino_algo" target="_blank" rel="noopener">X @albino_algo</a> · Discord albino_algo</p>
@@ -952,7 +968,7 @@
   </section>
 
   <!-- PQI ORIGINALS (teaser; games live on their own pages) -->
-  <section id="games" class="game-section" aria-labelledby="games-h">
+  <section id="games" class="game-section arcade-only" aria-labelledby="games-h">
     <div class="wrap">
       <p class="kicker">PQI Originals</p>
       <h2 id="games-h">The dog's arcade.<span class="play-badge">Weekly Cup live</span></h2>
@@ -1120,7 +1136,7 @@
           <summary>Does holding $PQI make my wallet quantum safe?</summary>
           <p><strong>No.</strong> $PQI is a meme and community token — it is the banner, not the armor. What makes an Algorand account quantum safe is rekeying it to a <strong>Falcon post-quantum account</strong>, which Algorand supports today. Hold $PQI for the thesis; rekey for the security.</p>
         </details>
-        <details>
+        <details class="arcade-only">
           <summary>Is there a contest or prize?</summary>
           <p>The token itself comes with <strong>no contest and no promises</strong> — $PQI is just for fun. Separately, the arcade runs a free <strong>Weekly Cup</strong> on a shared, server-verified leaderboard: enter with a Pera wallet, bet a capped virtual bankroll (10,000 credit baseline each week, with extra refills for $PQI holders), and the week's top three <strong>qualified</strong> profit-makers win real $PQI prizes — <strong>1,000,000</strong> for 1st, <strong>500,000</strong> for 2nd, <strong>250,000</strong> for 3rd. Entry costs nothing and you never deposit tokens — but to qualify for prizes your wallet must hold at least <strong>10,000 real $PQI</strong> and place at least <strong>20 ranked bets</strong>. Anyone can play and appear on the board; only qualified wallets can win prizes.</p>
         </details>
@@ -1132,7 +1148,7 @@
           <summary>Can the creator freeze or claw back my tokens?</summary>
           <p><strong>No.</strong> HayLaunch tokens have no freeze or clawback address. Once you hold $PQI, nobody — including the creator — can freeze, seize, or move it.</p>
         </details>
-        <details>
+        <details class="arcade-only">
           <summary>Do I bet real $PQI in Limbo?</summary>
           <p><strong>No — and you never deposit.</strong> Limbo bets use <strong>virtual $PQI</strong>: practice mode is refillable and unranked, while the Weekly Cup gives each connected wallet a baseline of <strong>10,000 credit per week</strong>, plus extra 10,000-credit refills the more real $PQI you hold: 1 refill at 10,000 $PQI, 2 at 100,000, 3 at 1,000,000, and 5 at 10,000,000. Profit is your balance minus all credit claimed, so refills give you more chances to climb without inflating your score. Ranked by profit, the top three qualified wallets win real $PQI prizes — 1,000,000 for 1st, 500,000 for 2nd, 250,000 for 3rd — qualified means holding at least <strong>10,000 real $PQI</strong> and placing at least 20 ranked bets. Connecting Pera identifies your entry and reads your real $PQI holding; entering the cup asks you to sign a login message (no transaction, no fee) so nobody else can play as your wallet.</p>
         </details>
@@ -1374,12 +1390,12 @@
   <div class="wrap">
     <p><strong style="color:var(--muted)">Disclaimer.</strong> $PQI (Post Quantum Inu) is a meme / community token. It has no utility, promises no returns, and does not itself provide quantum security — Algorand's Falcon post-quantum accounts do that. Nothing on this page is investment advice. Meme tokens are extremely volatile and can go to zero; only spend what you can afford to lose, and always verify ASA ID 3814127217 before buying.</p>
     <p>Bonding-curve figures shown are a snapshot checked December 17, 2026, not live data. See the Haystack token page for current price and trades.</p>
-    <p>Limbo bets use virtual $PQI only — no real funds are wagered or deposited, and virtual balances have no cash value and cannot be withdrawn. The Weekly Cup is a free promotional competition; each wallet gets a baseline of 10,000 virtual credit per week and $PQI holders may claim extra virtual refills, which do not count as profit. $PQI prizes of 1,000,000 (1st), 500,000 (2nd) and 250,000 (3rd) go to the week's top three qualified wallets (holding at least 10,000 $PQI with at least 20 ranked bets) after the week closes.</p>
+    <p class="arcade-only">Limbo bets use virtual $PQI only — no real funds are wagered or deposited, and virtual balances have no cash value and cannot be withdrawn. The Weekly Cup is a free promotional competition; each wallet gets a baseline of 10,000 virtual credit per week and $PQI holders may claim extra virtual refills, which do not count as profit. $PQI prizes of 1,000,000 (1st), 500,000 (2nd) and 250,000 (3rd) go to the week's top three qualified wallets (holding at least 10,000 $PQI with at least 20 ranked bets) after the week closes.</p>
     <div class="foot-links">
       <a href="https://hay.app/asset/3814127217" target="_blank" rel="noopener">$PQI on Haystack</a>
       <a href="https://x.com/albino_algo" target="_blank" rel="noopener">Creator on X</a>
       <a href="https://allo.info/asset/3814127217" target="_blank" rel="noopener">allo.info explorer</a>
-      <a href="#/games">Games</a>
+      <a class="arcade-only" href="#/games">Games</a>
       <a href="#algorand">Meet Algorand</a>
       <a href="#why">Why post-quantum</a>
       <a href="#how">How to buy</a>
@@ -1454,15 +1470,50 @@
 (function(){
   // Hash routing: home sections, #/games lobby, #/games/limbo game page.
   // Hash routes keep working on plain static hosting (no server rewrites).
+  //
+  // Arcade soft launch: the games are concealed from the public for now.
+  // Visiting #/dog sets localStorage pqi_arcade=1 and lands on the lobby;
+  // from then on that browser sees the arcade exactly as before. Without
+  // the flag there are no Games links, no arcade teaser, and direct visits
+  // to the game routes bounce home. #/dog-off clears the flag so the
+  // public view can be tested. This is concealment, not access control:
+  // all game code stays in the page, ready for the public launch.
   var titles = {
     home: 'Post Quantum Inu — $PQI on Algorand',
     games: 'PQI Originals — Games',
     limbo: 'Limbo — PQI Originals'
   };
+  var arcadeSessionUnlock = false; // fallback if localStorage is unavailable
+  function arcadeUnlocked(){
+    if (arcadeSessionUnlock) return true;
+    try { return localStorage.getItem('pqi_arcade') === '1'; } catch (e) { return false; }
+  }
+  function setArcadeUnlocked(unlocked){
+    arcadeSessionUnlock = unlocked;
+    try {
+      if (unlocked) localStorage.setItem('pqi_arcade', '1');
+      else localStorage.removeItem('pqi_arcade');
+    } catch (e) {}
+    document.documentElement.classList.toggle('arcade-unlocked', unlocked);
+  }
   function route(){
     var h = window.location.hash || '';
+    if (h === '#/dog') {
+      setArcadeUnlocked(true);
+      h = '#/games';
+      if (window.location.hash !== h) window.location.hash = h;
+    } else if (h === '#/dog-off') {
+      setArcadeUnlocked(false);
+      h = '#top';
+      if (window.location.hash !== h) window.location.hash = h;
+    } else {
+      document.documentElement.classList.toggle('arcade-unlocked', arcadeUnlocked());
+    }
     var view = 'home';
-    if (h === '#/games') view = 'games';
+    if ((h === '#/games' || h === '#/games/limbo' || h === '#games') && !arcadeUnlocked()) {
+      h = '#top';
+      if (window.location.hash !== h) window.location.hash = h;
+    } else if (h === '#/games') view = 'games';
     else if (h === '#/games/limbo') view = 'limbo';
     document.body.classList.toggle('game-mode', view === 'limbo');
     document.body.classList.toggle('lobby-mode', view === 'games');
@@ -1787,8 +1838,13 @@
       });
     });
   }
+  function arcadeUnlocked(){
+    if (document.documentElement.classList.contains('arcade-unlocked')) return true;
+    try { return localStorage.getItem('pqi_arcade') === '1'; } catch (e) { return false; }
+  }
   var refreshPromise = null;
   function refreshCupState(){
+    if (!arcadeUnlocked()) return Promise.resolve(null); // concealed: no backend calls
     var addr = account;
     var path = '/api/cup/state' + (addr ? ('?address=' + encodeURIComponent(addr)) : '');
     refreshPromise = apiFetch(path).then(function(state){
@@ -2429,6 +2485,12 @@
   setInterval(tickCountdown, 1000);
   prepareSeed();
   refreshCupState().catch(function(){});
+  window.addEventListener('hashchange', function(){
+    var h = window.location.hash || '';
+    if (arcadeUnlocked() && (h === '#/games' || h === '#/games/limbo')) {
+      refreshCupState().catch(function(){});
+    }
+  });
 
   /* ----- Pera Wallet ----- */
   var walletBtn = $('wallet-btn'), walletStatus = $('wallet-status'), walletReal = $('wallet-real');
@@ -2532,7 +2594,7 @@
       var key = localStorage.key(i) || '';
       if (/walletconnect|pera/i.test(key)) { hasSession = true; break; }
     }
-    if (hasSession) {
+    if (hasSession && arcadeUnlocked()) {
       loadPera().then(function(){ return getPera().reconnectSession(); })
         .then(function(accounts){ if (accounts && accounts.length) setAccount(accounts[0]); })
         .catch(function(){});
