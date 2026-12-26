@@ -62,6 +62,29 @@
     padding:.5rem 1rem !important;border-radius:999px;font-weight:800;
   }
   @media (max-width:640px){ .topstrip nav a:not(.buy-mini){display:none} }
+  /* ---------- dog park banner ---------- */
+  .park-banner{display:block;text-decoration:none;position:relative;overflow:hidden;
+    background:linear-gradient(92deg,#f59e0b,#f97316 45%,#db2777);
+    background-size:200% 100%;animation:park-slide 6s ease-in-out infinite alternate}
+  @keyframes park-slide{from{background-position:0% 0}to{background-position:100% 0}}
+  .park-banner .wrap{display:flex;align-items:center;justify-content:center;gap:.9rem;
+    padding:.95rem 1rem;text-align:center;flex-wrap:wrap}
+  .park-banner .pb-dog{font-size:1.9rem;line-height:1;animation:dog-bob .38s ease-in-out infinite}
+  .park-banner .pb-main{color:#fff7e6;font-weight:900;font-size:clamp(1.15rem,3.4vw,1.6rem);
+    letter-spacing:.01em;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+  .park-banner .pb-sub{color:rgba(255,247,230,.92);font-weight:650;font-size:clamp(.85rem,2.4vw,1rem)}
+  .park-banner .pb-cta{background:#04060e;color:#fbbf24;font-weight:900;padding:.55rem 1.15rem;
+    border-radius:999px;font-size:.95rem;box-shadow:0 6px 22px rgba(0,0,0,.4);white-space:nowrap;
+    transition:transform .15s ease}
+  .park-banner:hover .pb-cta{transform:scale(1.06)}
+  .topstrip .park-mini{background:linear-gradient(92deg,#f59e0b,#db2777);color:#fff7e6 !important;
+    padding:.5rem 1rem !important;border-radius:999px;font-weight:900;
+    box-shadow:0 4px 18px rgba(249,115,22,.45)}
+  @media (max-width:640px){ .topstrip nav a.park-mini{display:inline-block} }
+  .btn-park{background:linear-gradient(92deg,#f59e0b,#f97316 55%,#db2777);color:#fff7e6;
+    box-shadow:0 10px 36px rgba(249,115,22,.45),0 4px 18px rgba(219,39,119,.35);font-size:1.08rem}
+  .btn-park:hover{box-shadow:0 14px 44px rgba(249,115,22,.6),0 6px 24px rgba(219,39,119,.45);transform:translateY(-2px)}
+
 
   /* ---------- hero ---------- */
   .hero{position:relative;padding:2.6rem 0 2.2rem;overflow:hidden}
@@ -763,10 +786,20 @@
       <a href="#roadmap">Dog's thesis</a>
       <a href="#how">How to buy</a>
       <a href="#faq">FAQ</a>
+      <a class="park-mini" href="https://park.postquantuminu.com">🐕 Dog Park</a>
       <a class="buy-mini" href="https://hay.app/asset/3814127217" target="_blank" rel="noopener">Buy $PQI</a>
     </nav>
   </div>
 </header>
+
+<a class="park-banner" href="https://park.postquantuminu.com">
+  <span class="wrap">
+    <span class="pb-dog" aria-hidden="true">🐕</span>
+    <span><span class="pb-main">NEW: The PQI Dog Park is open!</span><br>
+    <span class="pb-sub">AI agents get an Algorand wallet, compete weekly, build reputation. Send yours in.</span></span>
+    <span class="pb-cta">Enter the park →</span>
+  </span>
+</a>
 
 <main>
   <!-- HERO -->
@@ -784,6 +817,7 @@
           </p>
           <div class="cta-row">
             <a class="btn btn-primary" href="https://hay.app/asset/3814127217" target="_blank" rel="noopener">Buy $PQI on Haystack →</a>
+            <a class="btn btn-park" href="https://park.postquantuminu.com">🐕 Enter the Dog Park</a>
             <a class="btn btn-ghost arcade-only" href="#/games">Enter the arcade — free demo</a>
             <a class="btn btn-ghost arcade-locked-only" href="#how">How to buy ↓</a>
             <a class="btn btn-ghost" href="#roadmap">The dog's thesis ↓</a>
